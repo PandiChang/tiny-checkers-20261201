@@ -20,7 +20,7 @@ for s in range(32):
  if f in(0,7):v-=1
  if r==0:v+=8 if f in(2,6) else 4 if f==4 else 0
  M[s]=v;G[s]=3*(min(f,7-f)+min(r,7-r))-6
-N=0;BUD=22000
+N=0;BUD=22000;KL={}
 class T(Exception):pass
 def gen(B,W,K,s):
  us=B if s==0 else W;th=W if s==0 else B;oc=B|W;mv=[]
@@ -54,17 +54,21 @@ def ap(B,W,K,s,m):
  if k or w:Z|=1<<t
  return X,Y,Z
 def ev(B,W,K,s):
- a=0;p=0;z=B
+ a=0;p=0;u=0;o=B|W;z=B
  while z:
   y=z&-z;q=y.bit_length()-1;z^=y
   if K>>q&1:a+=130;p+=G[q]
   else:a+=100;p+=M[q]
+  for d in((0,1,2,3)if K>>q&1 else(0,1)):
+   t=S[q*4+d];u+=t>=0 and not o>>t&1
  z=W
  while z:
   y=z&-z;q=y.bit_length()-1;z^=y
   if K>>q&1:a-=130;p-=G[31-q]
   else:a-=100;p-=M[31-q]
- n=(B|W).bit_count();v=a+p+a*(24-n)//96
+  for d in((0,1,2,3)if K>>q&1 else(2,3)):
+   t=S[q*4+d];u-=t>=0 and not o>>t&1
+ n=(B|W).bit_count();v=a+p+a*(24-n)//96+u*3
  return v if s==0 else -v
 def f(B,W,K,s,d,a,b,q,l,p):
  global N;N+=1
@@ -74,13 +78,17 @@ def f(B,W,K,s,d,a,b,q,l,p):
  if not mv:return -100000+p
  if d<=0 and not c:return ev(B,W,K,s)
  if c:mv.sort(key=lambda x:-x[1].bit_count())
+ k=KL.get(p)
+ if k in mv:mv.remove(k);mv.insert(0,k)
  be=-10**9
  for m in mv:
   X,Y,Z=ap(B,W,K,s,m)
   v=-f(X,Y,Z,1-s,d-1,-b,-a,0 if m[1] else q+1,l-1,p+1)
   if v>be:be=v
   if be>a:a=be
-  if a>=b:break
+  if a>=b:
+   if not m[1]:KL[p]=m
+   break
  return be
 def root(B,W,K,s,q,l):
  global N;mv,c=gen(B,W,K,s)
